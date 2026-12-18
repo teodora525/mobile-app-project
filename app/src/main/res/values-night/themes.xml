@@ -1,7 +1,12 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
     <style name="Base.Theme.RecipeApp" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="colorPrimary">#FFB59C</item>
+        <item name="colorOnPrimary">#5F1700</item>
+        <item name="colorPrimaryContainer">#862300</item>
+        <item name="colorOnPrimaryContainer">#FFDBD0</item>
+        <item name="colorSecondary">#AFD0A5</item>
+        <item name="colorOnSecondary">#1C3717</item>
+        <item name="colorSecondaryContainer">#334E2B</item>
+        <item name="colorOnSecondaryContainer">#CBECC0</item>
     </style>
 </resources>

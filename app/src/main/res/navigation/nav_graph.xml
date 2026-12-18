@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/homePlaceholderFragment">
+
+    <!-- Bottom Nav Top-Level Destinations -->
+    <fragment
+        android:id="@+id/homePlaceholderFragment"
+        android:name="com.example.recipeapp.ui.placeholder.HomePlaceholderFragment"
+        android:label="@string/nav_home" />
+
+    <fragment
+        android:id="@+id/searchFragment"
+        android:name="com.example.recipeapp.ui.search.SearchFragment"
+        android:label="@string/nav_search" />
+
+    <fragment
+        android:id="@+id/pantryHubFragment"
+        android:name="com.example.recipeapp.ui.pantry.PantryHubFragment"
+        android:label="@string/nav_pantry" />
+
+    <fragment
+        android:id="@+id/mapPlaceholderFragment"
+        android:name="com.example.recipeapp.ui.placeholder.MapPlaceholderFragment"
+        android:label="@string/nav_map" />
+
+    <fragment
+        android:id="@+id/profileFragment"
+        android:name="com.example.recipeapp.ui.profile.ProfileFragment"
+        android:label="@string/nav_profile">
+        <argument
+            android:name="userId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
+
+    <!-- Auth Destinations -->
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="com.example.recipeapp.ui.auth.LoginFragment"
+        android:label="@string/auth_login_title" />
+
+    <fragment
+        android:id="@+id/registerFragment"
+        android:name="com.example.recipeapp.ui.auth.RegisterFragment"
+        android:label="@string/auth_register_title" />
+
+    <fragment
+        android:id="@+id/resetPasswordFragment"
+        android:name="com.example.recipeapp.ui.auth.ResetPasswordFragment"
+        android:label="@string/auth_reset_title" />
+
+    <!-- Profile Sub-Destinations -->
+    <fragment
+        android:id="@+id/editProfileFragment"
+        android:name="com.example.recipeapp.ui.profile.EditProfileFragment"
+        android:label="@string/profile_edit" />
+
+    <fragment
+        android:id="@+id/changePasswordFragment"
+        android:name="com.example.recipeapp.ui.profile.ChangePasswordFragment"
+        android:label="@string/profile_change_password" />
+
+    <fragment
+        android:id="@+id/favoritesFragment"
+        android:name="com.example.recipeapp.ui.profile.FavoritesFragment"
+        android:label="@string/profile_favorites" />
+
+    <!-- Notifications & Admin -->
+    <fragment
+        android:id="@+id/notificationsPlaceholderFragment"
+        android:name="com.example.recipeapp.ui.placeholder.NotificationsPlaceholderFragment"
+        android:label="@string/menu_notifications" />
+
+    <fragment
+        android:id="@+id/adminPanelFragment"
+        android:name="com.example.recipeapp.ui.profile.AdminPanelFragment"
+        android:label="@string/admin_panel_title" />
+
+</navigation>

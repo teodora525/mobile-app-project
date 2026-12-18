@@ -2,4 +2,41 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Culinary Material 3 Palette -->
+    <color name="md_theme_primary">#C85A32</color>
+    <color name="md_theme_onPrimary">#FFFFFF</color>
+    <color name="md_theme_primaryContainer">#FFDBD0</color>
+    <color name="md_theme_onPrimaryContainer">#3A0B00</color>
+
+    <color name="md_theme_secondary">#4A6741</color>
+    <color name="md_theme_onSecondary">#FFFFFF</color>
+    <color name="md_theme_secondaryContainer">#CBECC0</color>
+    <color name="md_theme_onSecondaryContainer">#082106</color>
+
+    <color name="md_theme_tertiary">#7D5700</color>
+    <color name="md_theme_onTertiary">#FFFFFF</color>
+    <color name="md_theme_tertiaryContainer">#FFDEAA</color>
+    <color name="md_theme_onTertiaryContainer">#271900</color>
+
+    <color name="md_theme_background">#FFFBF9</color>
+    <color name="md_theme_onBackground">#201A18</color>
+    <color name="md_theme_surface">#FFFBF9</color>
+    <color name="md_theme_onSurface">#201A18</color>
+    <color name="md_theme_surfaceVariant">#F5DED7</color>
+    <color name="md_theme_onSurfaceVariant">#53433E</color>
+    <color name="md_theme_outline">#85736E</color>
+
+    <color name="md_theme_error">#BA1A1A</color>
+    <color name="md_theme_onError">#FFFFFF</color>
+
+    <!-- Semantic Colors -->
+    <color name="branded_ingredient_text">#7B2CBF</color>
+    <color name="allergen_chip_bg">#FDECEA</color>
+    <color name="allergen_chip_text">#B3261E</color>
+    <color name="status_ready_bg">#E6F4EA</color>
+    <color name="status_ready_text">#1E7E34</color>
+    <color name="status_warning_bg">#FFF4E5</color>
+    <color name="status_warning_text">#B26A00</color>
+    <color name="star_gold">#F5B400</color>
 </resources>

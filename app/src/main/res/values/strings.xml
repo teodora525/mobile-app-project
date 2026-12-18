@@ -1,3 +1,58 @@
 <resources>
-    <string name="app_name">recipe app</string>
+    <string name="app_name">Kuvarica</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Početna</string>
+    <string name="nav_search">Pretraga</string>
+    <string name="nav_pantry">Namirnice</string>
+    <string name="nav_map">Mapa</string>
+    <string name="nav_profile">Profil</string>
+
+    <!-- Top App Bar -->
+    <string name="menu_notifications">Notifikacije</string>
+    <string name="menu_admin">Admin panel</string>
+
+    <!-- Auth -->
+    <string name="auth_login_title">Prijava</string>
+    <string name="auth_register_title">Registracija</string>
+    <string name="auth_reset_title">Resetovanje lozinke</string>
+    <string name="hint_username_or_email">Korisničko ime ili email</string>
+    <string name="hint_username">Korisničko ime</string>
+    <string name="hint_email">Email adresa</string>
+    <string name="hint_password">Lozinka</string>
+    <string name="hint_confirm_password">Potvrdi lozinku</string>
+    <string name="hint_current_password">Trenutna lozinka</string>
+    <string name="hint_new_password">Nova lozinka</string>
+    <string name="btn_login">Prijavi se</string>
+    <string name="btn_register">Registruj se</string>
+    <string name="btn_send_reset">Pošalji link za reset</string>
+    <string name="btn_forgot_password">Zaboravljena lozinka?</string>
+    <string name="btn_go_register">Nemaš nalog? Registruj se</string>
+    <string name="btn_go_login">Već imaš nalog? Prijavi se</string>
+    <string name="btn_resend_verification">Pošalji aktivacioni mejl ponovo</string>
+    <string name="btn_logout">Odjavi se</string>
+
+    <!-- Profile -->
+    <string name="profile_edit">Izmeni profil</string>
+    <string name="profile_change_password">Promeni lozinku</string>
+    <string name="profile_favorites">Omiljeni recepti</string>
+    <string name="profile_my_reports">Moje prijave</string>
+    <string name="profile_my_recipes">Moji recepti</string>
+    <string name="profile_user_recipes">Objavljeni recepti</string>
+    <string name="profile_new_recipe">Novi recept</string>
+    <string name="hint_region">Region (npr. Srbija, Vojvodina)</string>
+    <string name="hint_bio">Biografija (opciono)</string>
+    <string name="btn_save">Sačuvaj</string>
+    <string name="btn_cancel">Otkaži</string>
+    <string name="btn_pick_photo">Izaberi sliku</string>
+
+    <!-- Admin -->
+    <string name="admin_panel_title">Admin panel</string>
+    <string name="admin_tab_reports">Prijave</string>
+    <string name="admin_tab_users">Korisnici i uloge</string>
+    <string name="admin_tab_catalog">Kategorije (S3)</string>
+
+    <!-- Placeholders -->
+    <string name="placeholder_s3_badge">Modul Studenta 3 (Placeholder)</string>
+    <string name="firebase_not_configured">Firebase nije povezan. Dodaj app/google-services.json da omogućiš Auth i Firestore sinhronizaciju.</string>
 </resources>
