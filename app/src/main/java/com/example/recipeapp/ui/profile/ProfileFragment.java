@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.recipeapp.R;
 import com.example.recipeapp.core.util.ImageUtils;
 import com.example.recipeapp.core.util.ResultCallback;
+import com.example.recipeapp.data.repository.RecipeRepository;
 import com.example.recipeapp.data.repository.UserRepository;
 import com.example.recipeapp.databinding.FragmentProfileBinding;
 import com.example.recipeapp.domain.model.Recipe;
@@ -34,6 +35,7 @@ public class ProfileFragment extends Fragment {
     private FragmentProfileBinding binding;
     private SessionViewModel sessionViewModel;
     private final UserRepository userRepository = new UserRepository();
+    private final RecipeRepository recipeRepository = new RecipeRepository();
     private RecipeListAdapter recipeAdapter;
 
     @Nullable
@@ -62,9 +64,9 @@ public class ProfileFragment extends Fragment {
         recipeAdapter = new RecipeListAdapter(new RecipeListAdapter.Listener() {
             @Override
             public void onRecipeClick(Recipe recipe) {
-                Toast.makeText(requireContext(),
-                        "Detalji recepta \"" + recipe.getTitle() + "\" dolaze u Fazi 2.",
-                        Toast.LENGTH_SHORT).show();
+                Bundle args = new Bundle();
+                args.putString("recipeId", recipe.getId());
+                Navigation.findNavController(requireView()).navigate(R.id.recipeDetailFragment, args);
             }
 
             @Override
@@ -74,12 +76,15 @@ public class ProfileFragment extends Fragment {
 
             @Override
             public void onEditClick(Recipe recipe) {
-                Toast.makeText(requireContext(), "Izmena recepta dolazi u Fazi 2.", Toast.LENGTH_SHORT).show();
+                Bundle args = new Bundle();
+                args.putString("mode", "EDIT");
+                args.putString("recipeId", recipe.getId());
+                Navigation.findNavController(requireView()).navigate(R.id.recipeFormFragment, args);
             }
 
             @Override
             public void onDeleteClick(Recipe recipe) {
-                Toast.makeText(requireContext(), "Brisanje recepta dolazi u Fazi 2.", Toast.LENGTH_SHORT).show();
+                confirmDeleteRecipe(recipe);
             }
         });
         binding.rvUserRecipes.setAdapter(recipeAdapter);
@@ -96,8 +101,11 @@ public class ProfileFragment extends Fragment {
         binding.btnChangePassword.setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.changePasswordFragment));
         binding.btnLogout.setOnClickListener(v -> confirmLogout());
-        binding.btnAddRecipe.setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Forma za novi recept dolazi u Fazi 2.", Toast.LENGTH_SHORT).show());
+        binding.btnAddRecipe.setOnClickListener(v -> {
+            Bundle args = new Bundle();
+            args.putString("mode", "CREATE");
+            Navigation.findNavController(v).navigate(R.id.recipeFormFragment, args);
+        });
 
         binding.swipeRefresh.setOnRefreshListener(this::reloadProfile);
 
@@ -236,6 +244,28 @@ public class ProfileFragment extends Fragment {
                 }
             }
         });
+    }
+
+    private void confirmDeleteRecipe(Recipe recipe) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Brisanje recepta")
+                .setMessage("Da li ste sigurni da želite da obrišete recept \"" + recipe.getTitle() + "\"?")
+                .setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton("Obriši", (d, w) ->
+                        recipeRepository.deleteRecipe(recipe, new ResultCallback<Void>() {
+                            @Override
+                            public void onSuccess(Void data) {
+                                if (!isAdded()) return;
+                                Toast.makeText(requireContext(), "Recept je obrisan.", Toast.LENGTH_SHORT).show();
+                                reloadProfile();
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                if (isAdded()) Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                            }
+                        }))
+                .show();
     }
 
     private void confirmLogout() {
