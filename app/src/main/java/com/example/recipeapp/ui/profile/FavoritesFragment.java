@@ -10,7 +10,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
+
+import com.example.recipeapp.R;
 
 import com.example.recipeapp.core.util.ResultCallback;
 import com.example.recipeapp.data.repository.UserRepository;
@@ -48,9 +51,9 @@ public class FavoritesFragment extends Fragment {
         adapter = new RecipeListAdapter(new RecipeListAdapter.Listener() {
             @Override
             public void onRecipeClick(Recipe recipe) {
-                Toast.makeText(requireContext(),
-                        "Detalji recepta \"" + recipe.getTitle() + "\" dolaze u Fazi 2.",
-                        Toast.LENGTH_SHORT).show();
+                Bundle args = new Bundle();
+                args.putString("recipeId", recipe.getId());
+                Navigation.findNavController(requireView()).navigate(R.id.recipeDetailFragment, args);
             }
 
             @Override

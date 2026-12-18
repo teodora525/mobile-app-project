@@ -79,4 +79,42 @@
         android:name="com.example.recipeapp.ui.profile.AdminPanelFragment"
         android:label="@string/admin_panel_title" />
 
+    <!-- Phase 2: Recipes, Scaling, Forking, Cooking Mode -->
+    <fragment
+        android:id="@+id/recipeDetailFragment"
+        android:name="com.example.recipeapp.ui.recipe.detail.RecipeDetailFragment"
+        android:label="Detalji recepta">
+        <argument
+            android:name="recipeId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/recipeFormFragment"
+        android:name="com.example.recipeapp.ui.recipe.form.RecipeFormFragment"
+        android:label="Recept">
+        <argument
+            android:name="mode"
+            android:defaultValue="CREATE"
+            app:argType="string" />
+        <argument
+            android:name="recipeId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/cookingModeFragment"
+        android:name="com.example.recipeapp.ui.recipe.cooking.CookingModeFragment"
+        android:label="Režim kuvanja">
+        <argument
+            android:name="recipeId"
+            app:argType="string" />
+        <argument
+            android:name="scaledServings"
+            android:defaultValue="4"
+            app:argType="integer" />
+    </fragment>
+
 </navigation>

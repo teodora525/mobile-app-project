@@ -62,13 +62,16 @@ public class MainActivity extends AppCompatActivity {
             NavigationUI.setupWithNavController(binding.topAppBar, navController, appBarConfig);
             NavigationUI.setupWithNavController(binding.bottomNavigation, navController);
 
-            // Sakrij bottom nav samo na Auth ekranima
+            // Sakrij bottom nav na Auth ekranima i Režimu kuvanja; sakrij topBar u Režimu kuvanja
             navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
                 int id = destination.getId();
-                boolean hideBottom = (id == R.id.loginFragment
+                boolean isCooking = (id == R.id.cookingModeFragment);
+                boolean hideBottom = isCooking
+                        || id == R.id.loginFragment
                         || id == R.id.registerFragment
-                        || id == R.id.resetPasswordFragment);
+                        || id == R.id.resetPasswordFragment;
                 binding.bottomNavigation.setVisibility(hideBottom ? View.GONE : View.VISIBLE);
+                binding.appBarLayout.setVisibility(isCooking ? View.GONE : View.VISIBLE);
                 int bottomMargin = hideBottom ? 0 : getResources().getDimensionPixelSize(R.dimen.bottom_nav_height);
                 android.view.ViewGroup.MarginLayoutParams lp =
                         (android.view.ViewGroup.MarginLayoutParams) binding.navHostFragment.getLayoutParams();
