@@ -43,6 +43,7 @@ import com.example.recipeapp.domain.model.User;
 import com.example.recipeapp.domain.usecase.RecipeScalingCalculator;
 import com.example.recipeapp.ui.auth.SessionViewModel;
 import com.example.recipeapp.ui.report.ReportDialogHelper;
+import com.example.recipeapp.ui.shopping.AddFromRecipeDialogHelper;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -302,6 +303,15 @@ public class RecipeDetailFragment extends Fragment {
         int baseServings = Math.max(1, recipe.getServings());
         binding.tvOriginalServingsHint.setText("Originalno za " + baseServings + " osobe (skaliranje ne menja original).");
         setSelectedServings(baseServings);
+
+        // Dodavanje sastojaka iz recepta na listu za kupovinu (tačka 11.1 — poštuje skalirane količine!)
+        binding.btnAddToShoppingList.setOnClickListener(v ->
+                AddFromRecipeDialogHelper.show(
+                        requireContext(),
+                        sessionViewModel.getCurrentUser().getValue(),
+                        recipe,
+                        selectedServings
+                ));
 
         // Steps
         renderSteps(recipe);
