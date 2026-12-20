@@ -68,6 +68,11 @@
         android:name="com.example.recipeapp.ui.profile.FavoritesFragment"
         android:label="@string/profile_favorites" />
 
+    <fragment
+        android:id="@+id/myReportsFragment"
+        android:name="com.example.recipeapp.ui.report.MyReportsFragment"
+        android:label="@string/profile_my_reports" />
+
     <!-- Notifications & Admin -->
     <fragment
         android:id="@+id/notificationsPlaceholderFragment"

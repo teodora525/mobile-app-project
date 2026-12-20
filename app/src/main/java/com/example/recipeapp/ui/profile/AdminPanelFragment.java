@@ -18,7 +18,7 @@ import com.example.recipeapp.databinding.FragmentAdminPanelBinding;
 import com.example.recipeapp.domain.model.User;
 import com.example.recipeapp.ui.auth.SessionViewModel;
 import com.example.recipeapp.ui.placeholder.AdminCatalogPlaceholderFragment;
-import com.example.recipeapp.ui.report.AdminReportsStubFragment;
+import com.example.recipeapp.ui.report.AdminReportsFragment;
 import com.google.android.material.tabs.TabLayoutMediator;
 
 /**
@@ -52,7 +52,7 @@ public class AdminPanelFragment extends Fragment {
             @Override
             public Fragment createFragment(int position) {
                 if (position == 0) return new AdminUsersFragment();
-                if (position == 1) return new AdminReportsStubFragment();
+                if (position == 1) return new AdminReportsFragment();
                 return new AdminCatalogPlaceholderFragment();
             }
 

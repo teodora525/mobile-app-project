@@ -100,6 +100,8 @@ public class ProfileFragment extends Fragment {
                 Navigation.findNavController(v).navigate(R.id.favoritesFragment));
         binding.btnChangePassword.setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.changePasswordFragment));
+        binding.btnMyReports.setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.myReportsFragment));
         binding.btnLogout.setOnClickListener(v -> confirmLogout());
         binding.btnAddRecipe.setOnClickListener(v -> {
             Bundle args = new Bundle();
