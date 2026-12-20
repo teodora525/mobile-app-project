@@ -122,4 +122,29 @@
             app:argType="integer" />
     </fragment>
 
+    <!-- Phase 4: Barcode Scanner & Shopping List Detail -->
+    <fragment
+        android:id="@+id/barcodeScannerFragment"
+        android:name="com.example.recipeapp.ui.pantry.BarcodeScannerFragment"
+        android:label="Skeniranje bar-koda">
+        <argument
+            android:name="targetMode"
+            android:defaultValue="PANTRY"
+            app:argType="string" />
+        <argument
+            android:name="shoppingListId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/shoppingListDetailFragment"
+        android:name="com.example.recipeapp.ui.shopping.ShoppingListDetailFragment"
+        android:label="Lista za kupovinu">
+        <argument
+            android:name="listId"
+            app:argType="string" />
+    </fragment>
+
 </navigation>

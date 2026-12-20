@@ -79,6 +79,7 @@ dependencies {
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
     implementation(libs.mlkit.barcode)
+    implementation(libs.guava)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)

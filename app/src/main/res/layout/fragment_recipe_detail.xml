@@ -419,6 +419,15 @@
                             android:text="* Ljubičasto označene namirnice su brendirane."
                             android:textColor="@color/branded_ingredient_text"
                             android:textSize="12sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAddToShoppingList"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="Dodaj sastojke na listu za kupovinu"
+                            app:icon="@drawable/ic_pantry" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
