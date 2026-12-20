@@ -9,11 +9,14 @@ import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -24,40 +27,66 @@ import androidx.navigation.Navigation;
 import com.example.recipeapp.R;
 import com.example.recipeapp.core.util.ImageUtils;
 import com.example.recipeapp.core.util.ResultCallback;
+import com.example.recipeapp.data.local.AppDatabase;
 import com.example.recipeapp.data.repository.CatalogRepository;
+import com.example.recipeapp.data.repository.CommentRatingRepository;
 import com.example.recipeapp.data.repository.RecipeRepository;
 import com.example.recipeapp.data.repository.UserRepository;
 import com.example.recipeapp.databinding.FragmentRecipeDetailBinding;
+import com.example.recipeapp.databinding.ItemCommentBinding;
+import com.example.recipeapp.domain.model.Comment;
+import com.example.recipeapp.domain.model.ContentReport;
 import com.example.recipeapp.domain.model.PreparationStep;
 import com.example.recipeapp.domain.model.Recipe;
 import com.example.recipeapp.domain.model.RecipeIngredient;
 import com.example.recipeapp.domain.model.User;
 import com.example.recipeapp.domain.usecase.RecipeScalingCalculator;
 import com.example.recipeapp.ui.auth.SessionViewModel;
+import com.example.recipeapp.ui.report.ReportDialogHelper;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * Detalji recepta sa automatskim alergenima, dinamičkim skaliranjem (tačka 4),
- * vezama ka originalu/modifikacijama (tačka 5) i pokretanjem Režima kuvanja (tačka 14).
+ * Detalji recepta sa:
+ * - automatskim alergenima i brendiranim namirnicama (tačka 3)
+ * - dinamičkim skaliranjem (tačka 4)
+ * - modifikacijama / fork vezama (tačka 5)
+ * - ocenjivanjem 1-5 i diskusijom sa slikama i odgovorima (tačka 8)
+ * - prijavljivanjem recepta, komentara i fotografija (tačka 9)
+ * - pokretanjem Režima kuvanja (tačka 14)
  */
 public class RecipeDetailFragment extends Fragment {
     private FragmentRecipeDetailBinding binding;
     private SessionViewModel sessionViewModel;
     private final RecipeRepository recipeRepository = new RecipeRepository();
     private final UserRepository userRepository = new UserRepository();
+    private final CommentRatingRepository commentRatingRepository = new CommentRatingRepository();
 
     private String recipeId;
     @Nullable
     private Recipe currentRecipe;
     private int selectedServings = 4;
     private final Map<String, String> allergenNameMap = CatalogRepository.buildDefaultAllergenNameMap();
+
+    // Discussion state (tačka 8)
+    private List<Comment> allComments = new ArrayList<>();
+    private boolean sortCommentsNewestFirst = true;
+    @Nullable
+    private Comment replyingToComment = null;
+    private final List<String> pendingCommentPhotos = new ArrayList<>();
+    private final SimpleDateFormat commentDateFormat = new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault());
+
+    private final ActivityResultLauncher<String> pickCommentImageLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), this::onCommentPhotoPicked);
 
     @Nullable
     @Override
@@ -82,25 +111,34 @@ public class RecipeDetailFragment extends Fragment {
         }
 
         setupScalingControls();
+        setupDiscussionControls();
         loadRecipe();
     }
 
     private void setupScalingControls() {
         binding.btnServingsMinus.setOnClickListener(v -> {
-            if (selectedServings > 1) {
-                setSelectedServings(selectedServings - 1);
-            }
+            if (selectedServings > 1) setSelectedServings(selectedServings - 1);
         });
         binding.btnServingsPlus.setOnClickListener(v -> {
-            if (selectedServings < 50) {
-                setSelectedServings(selectedServings + 1);
-            }
+            if (selectedServings < 50) setSelectedServings(selectedServings + 1);
         });
 
         binding.chipServings2.setOnClickListener(v -> setSelectedServings(2));
         binding.chipServings4.setOnClickListener(v -> setSelectedServings(4));
         binding.chipServings6.setOnClickListener(v -> setSelectedServings(6));
         binding.chipServings8.setOnClickListener(v -> setSelectedServings(8));
+    }
+
+    private void setupDiscussionControls() {
+        binding.btnSubmitRating.setOnClickListener(v -> submitUserRating());
+        binding.btnSortComments.setOnClickListener(v -> {
+            sortCommentsNewestFirst = !sortCommentsNewestFirst;
+            binding.btnSortComments.setText(sortCommentsNewestFirst ? "Najnoviji ↓" : "Najstariji ↑");
+            renderComments();
+        });
+        binding.btnAttachCommentPhoto.setOnClickListener(v -> pickCommentImageLauncher.launch("image/*"));
+        binding.btnCancelReply.setOnClickListener(v -> clearReplyTarget());
+        binding.btnPostComment.setOnClickListener(v -> postComment());
     }
 
     private void setSelectedServings(int servings) {
@@ -128,6 +166,8 @@ public class RecipeDetailFragment extends Fragment {
                 currentRecipe = recipe;
                 bindRecipe(recipe);
                 loadModifications(recipe.getId());
+                loadUserRating(recipe.getId());
+                loadComments(recipe.getId());
             }
 
             @Override
@@ -142,6 +182,14 @@ public class RecipeDetailFragment extends Fragment {
 
     private void bindRecipe(Recipe recipe) {
         ImageUtils.loadImage(binding.ivMainPhoto, recipe.getMainImageUrl(), R.drawable.ic_recipe_placeholder);
+        // Klik na glavnu fotografiju omogućava prijavu neprikladne fotografije (tačka 9)
+        if (!TextUtils.isEmpty(recipe.getMainImageUrl())) {
+            binding.ivMainPhoto.setOnClickListener(v -> showPhotoActionsDialog(
+                    recipe.getId(), recipe.getMainImageUrl(), "Glavna fotografija recepta \"" + recipe.getTitle() + "\""));
+        } else {
+            binding.ivMainPhoto.setOnClickListener(null);
+        }
+
         binding.tvTitle.setText(recipe.getTitle());
 
         String authorName = !TextUtils.isEmpty(recipe.getAuthorUsername()) ? recipe.getAuthorUsername() : "korisnik";
@@ -154,14 +202,7 @@ public class RecipeDetailFragment extends Fragment {
             }
         });
 
-        String origin = buildOriginText(recipe);
-        String ratingText = recipe.getRatingCount() > 0
-                ? String.format(Locale.getDefault(), "★ %.1f (%d)", recipe.getAverageRating(), recipe.getRatingCount())
-                : "Bez ocena";
-        binding.tvOriginAndTime.setText(
-                recipe.getTotalPrepTimeMinutes() + " min • " + ratingText
-                        + (!TextUtils.isEmpty(origin) ? " • " + origin : "")
-        );
+        updateOriginAndRatingHeader(recipe);
 
         // Modification banner (tačka 5)
         if (recipe.isModification()) {
@@ -225,7 +266,18 @@ public class RecipeDetailFragment extends Fragment {
             binding.btnWatchVideo.setVisibility(View.GONE);
         }
 
-        // Extra photos
+        // Report recipe (tačka 9)
+        binding.btnReportRecipe.setOnClickListener(v -> ReportDialogHelper.show(
+                requireContext(),
+                sessionViewModel.getCurrentUser().getValue(),
+                ContentReport.TARGET_RECIPE,
+                recipe.getId(),
+                recipe.getId(),
+                recipe.getTitle(),
+                recipe.getMainImageUrl()
+        ));
+
+        // Extra photos (klik omogućava prijavu fotografije)
         binding.containerExtraPhotos.removeAllViews();
         if (!recipe.getAdditionalImageUrls().isEmpty()) {
             binding.layoutExtraPhotos.setVisibility(View.VISIBLE);
@@ -238,6 +290,8 @@ public class RecipeDetailFragment extends Fragment {
                 iv.setLayoutParams(lp);
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 ImageUtils.loadImage(iv, photoUrl, R.drawable.ic_recipe_placeholder);
+                iv.setOnClickListener(v -> showPhotoActionsDialog(
+                        recipe.getId(), photoUrl, "Dodatna fotografija recepta \"" + recipe.getTitle() + "\""));
                 binding.containerExtraPhotos.addView(iv);
             }
         } else {
@@ -296,6 +350,361 @@ public class RecipeDetailFragment extends Fragment {
             binding.btnDelete.setOnClickListener(v -> confirmDeleteRecipe(recipe));
         });
     }
+
+    private void updateOriginAndRatingHeader(Recipe recipe) {
+        String origin = buildOriginText(recipe);
+        String ratingText = recipe.getRatingCount() > 0
+                ? String.format(Locale.getDefault(), "★ %.1f (%d)", recipe.getAverageRating(), recipe.getRatingCount())
+                : "Bez ocena";
+        binding.tvOriginAndTime.setText(
+                recipe.getTotalPrepTimeMinutes() + " min • " + ratingText
+                        + (!TextUtils.isEmpty(origin) ? " • " + origin : "")
+        );
+        binding.tvRatingSummary.setText(recipe.getRatingCount() > 0
+                ? String.format(Locale.getDefault(), "Prosečna ocena: ★ %.1f (%d ocena)",
+                recipe.getAverageRating(), recipe.getRatingCount())
+                : "Ovaj recept još uvek nema ocena.");
+    }
+
+    // --- Ratings (tačka 8) ---
+
+    private void loadUserRating(String recipeId) {
+        User current = sessionViewModel.getCurrentUser().getValue();
+        if (current == null) {
+            binding.tvUserRatingHint.setText("Prijavite se da biste ocenili recept.");
+            return;
+        }
+        commentRatingRepository.getUserRating(recipeId, current.getUid(), new ResultCallback<Integer>() {
+            @Override
+            public void onSuccess(Integer stars) {
+                if (!isAdded() || binding == null) return;
+                if (stars != null && stars >= 1) {
+                    binding.ratingBarUser.setRating(stars);
+                    binding.tvUserRatingHint.setText("Vaša ocena: " + stars + " ★ (možete je izmeniti)");
+                    binding.btnSubmitRating.setText("Izmeni ocenu");
+                } else {
+                    binding.ratingBarUser.setRating(0f);
+                    binding.tvUserRatingHint.setText("Izaberite od 1 do 5 zvezdica.");
+                    binding.btnSubmitRating.setText("Oceni");
+                }
+            }
+
+            @Override
+            public void onError(String message) {}
+        });
+    }
+
+    private void submitUserRating() {
+        User current = sessionViewModel.getCurrentUser().getValue();
+        if (current == null) {
+            Toast.makeText(requireContext(), "Prijavite se da biste ocenili recept.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int stars = Math.round(binding.ratingBarUser.getRating());
+        if (stars < 1 || stars > 5) {
+            Toast.makeText(requireContext(), "Izaberite između 1 i 5 zvezdica.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        binding.btnSubmitRating.setEnabled(false);
+        commentRatingRepository.submitRating(recipeId, current.getUid(), stars,
+                new ResultCallback<CommentRatingRepository.RatingSummary>() {
+                    @Override
+                    public void onSuccess(CommentRatingRepository.RatingSummary summary) {
+                        if (!isAdded() || binding == null) return;
+                        binding.btnSubmitRating.setEnabled(true);
+                        if (currentRecipe != null) {
+                            currentRecipe.setAverageRating(summary.averageRating);
+                            currentRecipe.setRatingCount(summary.ratingCount);
+                            updateOriginAndRatingHeader(currentRecipe);
+                        }
+                        binding.tvUserRatingHint.setText("Vaša ocena: " + stars + " ★ (možete je izmeniti)");
+                        binding.btnSubmitRating.setText("Izmeni ocenu");
+                        Toast.makeText(requireContext(), "Ocena je sačuvana!", Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (!isAdded() || binding == null) return;
+                        binding.btnSubmitRating.setEnabled(true);
+                        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    // --- Discussion / Comments (tačka 8) ---
+
+    private void loadComments(String recipeId) {
+        commentRatingRepository.getComments(recipeId, new ResultCallback<List<Comment>>() {
+            @Override
+            public void onSuccess(List<Comment> data) {
+                if (!isAdded() || binding == null) return;
+                allComments = data != null ? data : new ArrayList<>();
+                renderComments();
+            }
+
+            @Override
+            public void onError(String message) {}
+        });
+    }
+
+    private void onCommentPhotoPicked(@Nullable Uri uri) {
+        if (uri == null || !isAdded()) return;
+        AppDatabase.IO_EXECUTOR.execute(() -> {
+            String dataUri = ImageUtils.uriToBase64DataUri(requireContext(), uri);
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> {
+                if (binding == null) return;
+                if (dataUri != null) {
+                    pendingCommentPhotos.add(dataUri);
+                    binding.tvCommentPhotosCount.setText("Priloženo slika: " + pendingCommentPhotos.size());
+                } else {
+                    Toast.makeText(requireContext(), "Nije moguće učitati sliku.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+    }
+
+    private void setReplyTarget(Comment parent) {
+        replyingToComment = parent;
+        binding.layoutReplyBanner.setVisibility(View.VISIBLE);
+        binding.tvReplyTarget.setText("Odgovor na komentar korisnika @" + parent.getAuthorUsername());
+        binding.etNewComment.requestFocus();
+    }
+
+    private void clearReplyTarget() {
+        replyingToComment = null;
+        if (binding != null) {
+            binding.layoutReplyBanner.setVisibility(View.GONE);
+        }
+    }
+
+    private void postComment() {
+        User current = sessionViewModel.getCurrentUser().getValue();
+        if (current == null) {
+            Toast.makeText(requireContext(), "Prijavite se da biste ostavili komentar.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String text = binding.etNewComment.getText() != null
+                ? binding.etNewComment.getText().toString().trim() : "";
+        if (TextUtils.isEmpty(text) && pendingCommentPhotos.isEmpty()) {
+            Toast.makeText(requireContext(), "Unesite tekst komentara ili priložite sliku.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Comment c = new Comment();
+        c.setRecipeId(recipeId);
+        if (replyingToComment != null) {
+            // Ako odgovara na već ugnježdeni odgovor, vezujemo za root roditelja radi preglednosti
+            String parentId = !TextUtils.isEmpty(replyingToComment.getParentCommentId())
+                    ? replyingToComment.getParentCommentId() : replyingToComment.getId();
+            c.setParentCommentId(parentId);
+        }
+        c.setAuthorId(current.getUid());
+        c.setAuthorUsername(current.getUsername());
+        c.setText(text);
+        c.setImageUrls(new ArrayList<>(pendingCommentPhotos));
+
+        binding.btnPostComment.setEnabled(false);
+        commentRatingRepository.addComment(c, new ResultCallback<Comment>() {
+            @Override
+            public void onSuccess(Comment saved) {
+                if (!isAdded() || binding == null) return;
+                binding.btnPostComment.setEnabled(true);
+                binding.etNewComment.setText("");
+                pendingCommentPhotos.clear();
+                binding.tvCommentPhotosCount.setText("");
+                clearReplyTarget();
+                loadComments(recipeId);
+                Toast.makeText(requireContext(), "Komentar je objavljen.", Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!isAdded() || binding == null) return;
+                binding.btnPostComment.setEnabled(true);
+                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void renderComments() {
+        if (binding == null) return;
+        binding.containerComments.removeAllViews();
+        binding.tvCommentsHeader.setText("Diskusija (" + allComments.size() + ")");
+
+        if (allComments.isEmpty()) {
+            binding.tvCommentsEmpty.setVisibility(View.VISIBLE);
+            return;
+        }
+        binding.tvCommentsEmpty.setVisibility(View.GONE);
+
+        List<Comment> topLevel = new ArrayList<>();
+        Map<String, List<Comment>> repliesByParent = new HashMap<>();
+
+        for (Comment c : allComments) {
+            if (TextUtils.isEmpty(c.getParentCommentId())) {
+                topLevel.add(c);
+            } else {
+                repliesByParent.computeIfAbsent(c.getParentCommentId(), k -> new ArrayList<>()).add(c);
+            }
+        }
+
+        topLevel.sort((a, b) -> sortCommentsNewestFirst
+                ? Long.compare(b.getCreatedAt(), a.getCreatedAt())
+                : Long.compare(a.getCreatedAt(), b.getCreatedAt()));
+
+        for (Comment parent : topLevel) {
+            binding.containerComments.addView(buildCommentView(parent, false));
+            List<Comment> replies = repliesByParent.get(parent.getId());
+            if (replies != null) {
+                replies.sort((a, b) -> Long.compare(a.getCreatedAt(), b.getCreatedAt()));
+                for (Comment reply : replies) {
+                    binding.containerComments.addView(buildCommentView(reply, true));
+                }
+            }
+        }
+    }
+
+    private View buildCommentView(Comment comment, boolean isReply) {
+        ItemCommentBinding cb = ItemCommentBinding.inflate(LayoutInflater.from(requireContext()),
+                binding.containerComments, false);
+
+        if (isReply) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginStart(Math.round(28 * getResources().getDisplayMetrics().density));
+            lp.bottomMargin = Math.round(8 * getResources().getDisplayMetrics().density);
+            cb.getRoot().setLayoutParams(lp);
+        }
+
+        cb.tvCommentAuthor.setText("@" + (comment.getAuthorUsername() != null ? comment.getAuthorUsername() : "korisnik"));
+        cb.tvCommentDate.setText(commentDateFormat.format(new Date(comment.getCreatedAt())));
+        cb.tvCommentText.setText(comment.getText());
+
+        // Slike uz komentar (klik na sliku omogućava prijavu fotografije)
+        cb.containerCommentPhotos.removeAllViews();
+        if (!comment.getImageUrls().isEmpty()) {
+            cb.scrollCommentPhotos.setVisibility(View.VISIBLE);
+            int size = Math.round(92 * getResources().getDisplayMetrics().density);
+            int margin = Math.round(6 * getResources().getDisplayMetrics().density);
+            for (String url : comment.getImageUrls()) {
+                ImageView iv = new ImageView(requireContext());
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+                lp.setMarginEnd(margin);
+                iv.setLayoutParams(lp);
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                ImageUtils.loadImage(iv, url, R.drawable.ic_recipe_placeholder);
+                iv.setOnClickListener(v -> showPhotoActionsDialog(
+                        comment.getId(), url, "Fotografija iz komentara korisnika @" + comment.getAuthorUsername()));
+                cb.containerCommentPhotos.addView(iv);
+            }
+        } else {
+            cb.scrollCommentPhotos.setVisibility(View.GONE);
+        }
+
+        User current = sessionViewModel.getCurrentUser().getValue();
+        boolean isOwner = current != null && current.getUid().equals(comment.getAuthorId());
+
+        cb.btnReplyComment.setOnClickListener(v -> {
+            if (current == null) {
+                Toast.makeText(requireContext(), "Prijavite se da biste odgovorili.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            setReplyTarget(comment);
+        });
+
+        cb.btnEditComment.setVisibility(isOwner ? View.VISIBLE : View.GONE);
+        cb.btnDeleteComment.setVisibility(isOwner ? View.VISIBLE : View.GONE);
+
+        cb.btnEditComment.setOnClickListener(v -> showEditCommentDialog(comment));
+        cb.btnDeleteComment.setOnClickListener(v -> confirmDeleteComment(comment));
+        cb.btnReportComment.setOnClickListener(v -> ReportDialogHelper.show(
+                requireContext(),
+                current,
+                ContentReport.TARGET_COMMENT,
+                comment.getId(),
+                recipeId,
+                "@" + comment.getAuthorUsername() + ": " + comment.getText(),
+                comment.getImageUrls().isEmpty() ? null : comment.getImageUrls().get(0)
+        ));
+
+        return cb.getRoot();
+    }
+
+    private void showEditCommentDialog(Comment comment) {
+        EditText et = new EditText(requireContext());
+        et.setText(comment.getText());
+        int pad = Math.round(16 * getResources().getDisplayMetrics().density);
+        et.setPadding(pad, pad, pad, pad);
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Izmeni komentar")
+                .setView(et)
+                .setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.btn_save, (d, w) -> {
+                    String updatedText = et.getText().toString().trim();
+                    if (TextUtils.isEmpty(updatedText)) {
+                        Toast.makeText(requireContext(), "Komentar ne može biti prazan.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    commentRatingRepository.updateComment(recipeId, comment.getId(),
+                            updatedText, comment.getImageUrls(), new ResultCallback<Void>() {
+                                @Override
+                                public void onSuccess(Void data) {
+                                    if (!isAdded()) return;
+                                    loadComments(recipeId);
+                                    Toast.makeText(requireContext(), "Komentar je izmenjen.", Toast.LENGTH_SHORT).show();
+                                }
+
+                                @Override
+                                public void onError(String message) {
+                                    if (isAdded()) Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                })
+                .show();
+    }
+
+    private void confirmDeleteComment(Comment comment) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Brisanje komentara")
+                .setMessage("Da li ste sigurni da želite da obrišete svoj komentar?")
+                .setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton("Obriši", (d, w) ->
+                        commentRatingRepository.deleteComment(recipeId, comment.getId(), new ResultCallback<Void>() {
+                            @Override
+                            public void onSuccess(Void data) {
+                                if (!isAdded()) return;
+                                loadComments(recipeId);
+                                Toast.makeText(requireContext(), "Komentar je obrisan.", Toast.LENGTH_SHORT).show();
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                if (isAdded()) Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                            }
+                        }))
+                .show();
+    }
+
+    private void showPhotoActionsDialog(String targetId, String photoUrl, String previewLabel) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Fotografija")
+                .setMessage(previewLabel)
+                .setNegativeButton("Zatvori", null)
+                .setPositiveButton("Prijavi fotografiju", (d, w) -> ReportDialogHelper.show(
+                        requireContext(),
+                        sessionViewModel.getCurrentUser().getValue(),
+                        ContentReport.TARGET_PHOTO,
+                        targetId,
+                        recipeId,
+                        previewLabel,
+                        photoUrl
+                ))
+                .show();
+    }
+
+    // --- Ingredients, Steps, Modifications ---
 
     private void renderIngredients(Recipe recipe) {
         binding.containerIngredients.removeAllViews();
@@ -443,9 +852,7 @@ public class RecipeDetailFragment extends Fragment {
             }
 
             @Override
-            public void onError(String message) {
-                // ignore silently
-            }
+            public void onError(String message) {}
         });
     }
 
